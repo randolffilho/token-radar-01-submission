@@ -77,6 +77,11 @@
   function actionFor(p, capital, chain) {
     var c = (p.category || '').toLowerCase();
     var name = p.name;
+    if (c.indexOf('liquid staking') >= 0) return 'Stake $' + capital + ' of the chain\'s native asset through ' + name + ' on ' + chain + ' to receive liquid staking tokens, keep the receipt, and qualify for potential governance token airdrops from the protocol and its LST partners.';
+    if (c.indexOf('yield aggregator') >= 0) return 'Deposit $' + capital + ' of USDC into ' + name + '\'s highest-yield vault on ' + chain + ' and keep the shares to earn compounded yield and potential token incentives from both the aggregator and its underlying strategies.';
+    if (c.indexOf('dex aggregator') >= 0) return 'Swap $' + capital + ' of USDC through ' + name + ' on ' + chain + ' to route through its smart order router, generating volume that qualifies for potential fee rebates and governance token rewards.';
+    if (c.indexOf('intent centric') >= 0) return 'Submit $' + capital + ' of USDC as an intent on ' + name + ' to let solvers compete for execution, earning potential solver rebates and protocol token incentives for order flow.';
+    if (c.indexOf('modular') >= 0) return 'Deposit $' + capital + ' of USDC into ' + name + '\'s modular execution layer on ' + chain + ' to participate in its rollup security or data availability and earn potential token rewards.';
     if (c.indexOf('lend') >= 0 || c.indexOf('cdp') >= 0 || c.indexOf('collateral') >= 0) return 'Supply $' + capital + ' of USDC to ' + name + ' on ' + chain + ' and keep the position open to earn lending rewards and potential token incentives.';
     if (c.indexOf('dex') >= 0 || c.indexOf('yield') >= 0 || c.indexOf('leveraged farm') >= 0) return 'Provide $' + capital + ' of liquidity to ' + name + "'s main pool on " + chain + ' and keep the position open to earn trading fees and potential token rewards.';
     if (c.indexOf('bridge') >= 0) return 'Bridge $' + capital + ' of USDC to ' + chain + ' through ' + name + ' and use the bridged funds in its app to qualify for potential airdrops.';

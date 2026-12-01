@@ -74,6 +74,12 @@ export const MODEL: ModelConstants = {
     Fantom: 0.98,
     Solana: 1.0,
     Cosmos: 0.95,
+    'Linea': 1.06,
+    'Scroll': 1.07,
+    'Mantle': 1.04,
+    'Blast': 1.03,
+    'zkSync': 1.08,
+    'Starknet': 1.05,
     'Unknown': 1.0
   },
   category_bonus: {
@@ -92,6 +98,11 @@ export const MODEL: ModelConstants = {
     RWA: 1.02,
     Insurance: 1.01,
     CEX: 0.9,
+    'Liquid Staking': 1.07,
+    'Yield Aggregator': 1.08,
+    'Dex Aggregator': 1.05,
+    'Intent Centric': 1.04,
+    'Modular': 1.03,
     Other: 1.0
   }
 };
@@ -341,6 +352,11 @@ function holdDaysFor(age: number | null): number {
 function actionFor(p: SnapshotProtocol, capital: number, chain: string): string {
   const c = (p.category ?? '').toLowerCase();
   const name = p.name;
+  if (c.includes('liquid staking')) return `Stake $${capital} of the chain's native asset through ${name} on ${chain} to receive liquid staking tokens, keep the receipt, and qualify for potential governance token airdrops from the protocol and its LST partners.`;
+  if (c.includes('yield aggregator')) return `Deposit $${capital} of USDC into ${name}'s highest-yield vault on ${chain} and keep the shares to earn compounded yield and potential token incentives from both the aggregator and its underlying strategies.`;
+  if (c.includes('dex aggregator')) return `Swap $${capital} of USDC through ${name} on ${chain} to route through its smart order router, generating volume that qualifies for potential fee rebates and governance token rewards.`;
+  if (c.includes('intent centric')) return `Submit $${capital} of USDC as an intent on ${name} to let solvers compete for execution, earning potential solver rebates and protocol token incentives for order flow.`;
+  if (c.includes('modular')) return `Deposit $${capital} of USDC into ${name}'s modular execution layer on ${chain} to participate in its rollup security or data availability and earn potential token rewards.`;
   if (c.includes('lend') || c.includes('cdp') || c.includes('collateral')) return `Supply $${capital} of USDC to ${name} on ${chain} and keep the position open to earn lending rewards and potential token incentives.`;
   if (c.includes('dex') || c.includes('yield') || c.includes('leveraged farm')) return `Provide $${capital} of liquidity to ${name}'s main pool on ${chain} and keep the position open to earn trading fees and potential token rewards.`;
   if (c.includes('bridge')) return `Bridge $${capital} of USDC to ${chain} through ${name} and use the bridged funds in its app to qualify for potential airdrops.`;
