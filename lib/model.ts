@@ -12,7 +12,8 @@
 //   growth     = clamp(change_7d, -60, 120) per cent
 //   growthMult = 1 + (growth / 100) x GROWTH_WEIGHT
 //   maturity   = 0.6 + min(age_days, 1095) / 1095 x 0.4   (age_days unknown: 365)
-//   implied    = max(1, round(base x growthMult x maturity))
+//   implied    = max(1, round(base x growthMult x maturity x chainWeight x categoryBonus))
+// Chain and category multipliers are illustrative house assumptions, not measured returns.
 //
 // The constants are the house model's, stated in the dashboard and changeable in the model sandbox. No
 // protocol name is ever special-cased: the same function scores every row.
@@ -80,6 +81,20 @@ export const MODEL: ModelConstants = {
     'Blast': 1.03,
     'zkSync': 1.08,
     'Starknet': 1.05,
+    Sui: 1.06,
+    Aptos: 1.04,
+    TON: 1.02,
+    Bitcoin: 1.0,
+    BSC: 0.95,
+    'ZKsync Era': 1.08,
+    'Polygon zkEVM': 1.05,
+    Berachain: 1.04,
+    Sonic: 1.02,
+    Sei: 1.03,
+    'Hyperliquid L1': 1.06,
+    Celo: 1.01,
+    Gnosis: 1.01,
+    Near: 1.02,
     'Unknown': 1.0
   },
   category_bonus: {
@@ -103,12 +118,26 @@ export const MODEL: ModelConstants = {
     'Dex Aggregator': 1.05,
     'Intent Centric': 1.04,
     'Modular': 1.03,
+    Dexes: 1.08,
+    'Liquidity manager': 1.06,
+    'Liquid Restaking': 1.06,
+    'Restaked BTC': 1.04,
+    CDP: 1.03,
+    'CDP Manager': 1.02,
+    'Basis Trading': 1.02,
+    Options: 1.03,
+    'Prediction Market': 0.98,
+    'Cross Chain Bridge': 1.03,
+    'RWA Lending': 1.02,
+    'Onchain Capital Allocator': 1.03,
+    'Leveraged Farming': 1.02,
+    'Indexes': 1.02,
     Other: 1.0
   }
 };
 
 /** The model's version label: the dashboard names it and the rules quote it. */
-export const MODEL_VERSION = 'radar-1';
+export const MODEL_VERSION = 'radar-2';
 
 /** How many pre-token protocols below the watchlist floor the early radar carries, by TVL. */
 export const EARLY_ROWS = 160;
@@ -144,6 +173,8 @@ export interface BoardRow {
     growth_pct: number;
     growth_multiplier: number;
     maturity_multiplier: number;
+    chain_multiplier: number;
+    category_multiplier: number;
     age_days: number | null;
   };
   farm_steps: string[];
@@ -352,22 +383,22 @@ function holdDaysFor(age: number | null): number {
 function actionFor(p: SnapshotProtocol, capital: number, chain: string): string {
   const c = (p.category ?? '').toLowerCase();
   const name = p.name;
-  if (c.includes('liquid staking')) return `Stake $${capital} of the chain's native asset through ${name} on ${chain} to receive liquid staking tokens, keep the receipt, and qualify for potential governance token airdrops from the protocol and its LST partners.`;
-  if (c.includes('yield aggregator')) return `Deposit $${capital} of USDC into ${name}'s highest-yield vault on ${chain} and keep the shares to earn compounded yield and potential token incentives from both the aggregator and its underlying strategies.`;
-  if (c.includes('dex aggregator')) return `Swap $${capital} of USDC through ${name} on ${chain} to route through its smart order router, generating volume that qualifies for potential fee rebates and governance token rewards.`;
-  if (c.includes('intent centric')) return `Submit $${capital} of USDC as an intent on ${name} to let solvers compete for execution, earning potential solver rebates and protocol token incentives for order flow.`;
-  if (c.includes('modular')) return `Deposit $${capital} of USDC into ${name}'s modular execution layer on ${chain} to participate in its rollup security or data availability and earn potential token rewards.`;
-  if (c.includes('lend') || c.includes('cdp') || c.includes('collateral')) return `Supply $${capital} of USDC to ${name} on ${chain} and keep the position open to earn lending rewards and potential token incentives.`;
-  if (c.includes('dex') || c.includes('yield') || c.includes('leveraged farm')) return `Provide $${capital} of liquidity to ${name}'s main pool on ${chain} and keep the position open to earn trading fees and potential token rewards.`;
-  if (c.includes('bridge')) return `Bridge $${capital} of USDC to ${chain} through ${name} and use the bridged funds in its app to qualify for potential airdrops.`;
-  if (c.includes('staking') || c.includes('restak')) return `Stake $${capital} of the chain's staking asset through ${name} and keep the receipt to earn staking yield and potential token incentives.`;
-  if (c.includes('perpetual') || c.includes('derivative')) return `Deposit $${capital} of USDC as margin on ${name} and open one small hedge to generate volume for potential token rewards.`;
-  if (c.includes('prediction')) return `Fund $${capital} and place one market position on ${name} to participate in prediction markets and earn potential rewards.`;
-  if (c.includes('curator') || c.includes('allocator')) return `Deposit $${capital} into a ${name} vault on ${chain} and keep the shares to earn curated yield and potential token incentives.`;
-  if (c.includes('stable')) return `Mint or deposit $${capital} of the stable asset through ${name} on ${chain} to earn yield and potential token rewards.`;
-  if (c.includes('rwa')) return `Mint $${capital} of the protocol's yield asset on ${chain} and hold it to earn real-world asset yield and potential token incentives.`;
-  if (c.includes('insurance')) return `Buy $${capital} of cover from ${name} on ${chain} and keep the policy to earn protection rewards and potential token incentives.`;
-  return `Deposit $${capital} of USDC into ${name} on ${chain} and keep the position open to qualify for potential token rewards.`;
+  const budget = `up to $${capital}`;
+  const context = `through ${name} on ${chain}, only if its official documentation supports this action`;
+  if (c.includes('rwa')) return `Check investor eligibility, redemption terms and issuer risk ${context}; consider ${budget} in a supported asset only after those checks.`;
+  if (c.includes('restak')) return `Review slashing exposure and withdrawal queues ${context}; consider staking ${budget} of a supported asset without borrowing, and save the receipt.`;
+  if (c.includes('staking')) return `Review validator risk and unbonding terms ${context}; stake ${budget} of a supported asset only if the exit terms fit your needs.`;
+  if (c.includes('cdp') || c.includes('collateral')) return `Review collateral ratios and liquidation rules ${context}; start with a read-only simulation rather than opening debt solely for rewards.`;
+  if (c.includes('lend')) return `Review utilization and withdrawal liquidity ${context}; supply ${budget} of a supported asset without borrowing and test a small withdrawal.`;
+  if (c.includes('aggregator') && c.includes('dex') || c.includes('intent')) return `Compare quotes, minimum received and approvals ${context}; make one needed swap of ${budget}, avoiding repeated trades solely for volume.`;
+  if (c.includes('bridge')) return `Verify the source and destination networks, token contract and bridge fees ${context}; test a small transfer before bridging ${budget}.`;
+  if (c.includes('perpetual') || c.includes('derivative') || c.includes('options') || c.includes('basis') || c.includes('leveraged')) return `Review margin, liquidation and settlement rules ${context}; use a demo or read-only simulation first, without taking leveraged exposure solely for rewards.`;
+  if (c.includes('prediction')) return `Read resolution rules and jurisdiction restrictions ${context}; observe a market first and do not place bets solely for rewards.`;
+  if (c.includes('dex') || c.includes('liquidity')) return `Inspect pool assets, fees and impermanent-loss exposure ${context}; consider ${budget} in a supported pool and test the removal flow.`;
+  if (c.includes('yield') || c.includes('curator') || c.includes('allocator') || c.includes('index')) return `Review strategy exposure, fees and withdrawal locks ${context}; consider ${budget} in a supported vault, not simply the highest advertised yield.`;
+  if (c.includes('stable')) return `Check collateral backing, depeg risk and redemption rules ${context}; consider ${budget} in a supported asset without opening leveraged debt.`;
+  if (c.includes('insurance')) return `Review coverage exclusions and claim requirements ${context}; request a quote and buy cover only for an exposure you actually hold.`;
+  return `Read ${name}'s official documentation for supported actions on ${chain}; if a suitable unleveraged action exists, test it with a small amount within a ${budget} budget. Otherwise keep it on a research-only watchlist.`;
 }
 
 /**
@@ -382,27 +413,27 @@ export function farmSteps(p: SnapshotProtocol, age: number | null): FarmStep[] {
   return [
     {
       text: `Use a fresh wallet that holds only the funds you plan to farm, and keep its seed phrase offline.`,
-      cost: 'under $3 of gas for the first transaction',
+      cost: 'free to create a wallet; check live gas before funding',
       time: '5 minutes',
     },
     {
       text: action,
-      cost: `$${capital} of capital and about $${capital >= 150 ? 8 : 4} of gas`,
+      cost: `illustrative budget up to $${capital}, not a protocol minimum; verify gas, fees and supported assets`, 
       time: '15 minutes to set up',
     },
     {
-      text: `Make one qualifying action each week, such as a deposit, a borrow, a swap or a vote.`,
-      cost: 'about $2 of gas a week',
+      text: `Review ${p.name} weekly for changes to risk, withdrawal availability and any officially published reward rules. Do not manufacture volume or borrow solely for eligibility.`,
+      cost: 'free to review; any transaction fees require a fresh quote',
       time: '10 minutes a week',
     },
     {
-      text: `Hold the position for at least ${hold} days so the activity is counted in more than one snapshot.`,
-      cost: `the $${capital} stays in the position`,
+      text: `Use ${hold} days as a review horizon, not an eligibility requirement. If you opened a position, monitor it and exit sooner if risk changes; rewards and snapshot inclusion are not guaranteed.`,
+      cost: `up to $${capital} exposed only if a position is opened; losses are possible`, 
       time: `${hold} days`,
     },
     {
       text: `Before you withdraw, open the protocol's own points or rewards page and claim only from the link it publishes.`,
-      cost: 'no fee to check, and never pay to claim',
+      cost: 'free to check; a legitimate onchain claim may need gas, never send an unlock payment',
       time: '10 minutes',
     },
     {
